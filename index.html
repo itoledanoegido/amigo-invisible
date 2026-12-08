@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amigo invisible</title>
+<meta name="claude:search" content="Herramienta para organizar un sorteo de amigo invisible. Se añaden participantes desde la agenda del móvil, un archivo de contactos o a mano, se fijan presupuesto, fecha, lugar y exclusiones, y se hace el sorteo. Cada participante recibe por WhatsApp un mensaje con la persona a la que regala, sin que el organizador tenga que ver el resultado. Estilo festivo de etiqueta de regalo en rojo arándano y dorado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, festivo, claro; una herramienta que se usa en el sofá con el móvil
+   IDEA: la etiqueta de regalo atada con cordel dorado
+   PICTURE: la propia herramienta; cabecera con etiqueta dibujada
+   COLOUR and TYPE: rojo arándano dominante, papel blanco, dorado de acento; Fredoka + Nunito
+   LAYOUT: una columna tranquila, tarjetas-etiqueta, acciones grandes al pulgar */
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f1,#1d0a10);--card:light-dark(#fff,#2b1219);--ink:light-dark(#2a0c14,#fbeef0);--mut:light-dark(#7a5a61,#c9a8af);--red:#a3122f;--red2:light-dark(#a3122f,#e2445f);--gold:#f2b43c;--line:light-dark(#ecdcd8,#4a2530);--ok:light-dark(#1d7a4c,#5fd39a);--wa:#1fa855}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:24px;margin-bottom:6px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;font-weight:700;font-size:14px;margin:0 0 4px}
+.btn{min-height:44px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.gold{background:var(--gold);border-color:var(--gold);color:#2a0c14}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.rvw{display:none}:root.rv .rvw{display:grid}:root.rv .hero,:root.rv main{display:none}
+</style>
+<script>try{if(/^#r[a-z2-7]{8,}$/.test(location.hash))document.documentElement.classList.add('rv')}catch(e){}</script>
+</head>
+<body>
+
+<style>
+.rvw{min-height:100vh;min-height:100dvh;background:var(--red);color:#fff;place-items:center;padding:32px max(6vw,18px);text-align:center}
+.rvin{max-width:460px;width:100%}
+.rvw svg{width:min(200px,48vw);height:auto;transform:rotate(-6deg);transition:transform .6s}
+.rvw.open svg{transform:rotate(0) scale(.8)}
+.rvw .hi{font-size:20px;margin:14px 0 4px;opacity:.95}
+.rvw h1{font-size:clamp(40px,12vw,64px);margin:8px 0 4px;color:var(--gold)}
+.rvdet{display:none}.rvw.open .rvdet{display:block;animation:pop .5s both}.rvw.open #rvOpen{display:none}
+.rvcard{background:#fff8ee;color:#2a0c14;border-radius:18px;padding:16px 18px;margin-top:18px;text-align:left}
+.rvcard dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+.rvcard dt{font-weight:800;color:#a3122f}.rvcard dd{margin:0}
+.rvw .sh{margin-top:18px;opacity:.9;font-size:15px}
+@keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:none;opacity:1}}
+</style>
+<section class="rvw" id="rvw" aria-live="polite">
+  <div class="rvin">
+    <svg viewBox="0 0 120 150" aria-hidden="true">
+      <path d="M60 2 C40 10 30 22 52 30" fill="none" stroke="#f2b43c" stroke-width="3"/>
+      <path d="M30 34 L60 14 L90 34 L90 140 Q90 146 84 146 L36 146 Q30 146 30 140Z" fill="#fff8ee"/>
+      <circle cx="60" cy="32" r="7" fill="#a3122f" stroke="#f2b43c" stroke-width="3"/>
+      <text x="60" y="78" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="13" fill="#a3122f" font-weight="600">PARA</text>
+      <text x="60" y="104" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="30" fill="#2a0c14" id="rvQ">?</text>
+    </svg>
+    <p class="hi" id="rvHi">¡Hola!</p>
+    <p id="rvEv" style="margin:0;opacity:.85"></p>
+    <button class="btn gold big" id="rvOpen" type="button" style="margin-top:22px">Descubrir a quién le regalo</button>
+    <div class="rvdet">
+      <p class="hi" style="margin-top:18px">Te ha tocado regalar a</p>
+      <h1 id="rvName"></h1>
+      <div class="rvcard" id="rvCard"></div>
+      <p class="sh">🤫 Es secreto: no se lo enseñes a nadie.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.hero{background:var(--red);color:#fff;padding:28px 0 64px;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:18px;align-items:center}
+.hero h1{font-size:clamp(34px,7vw,50px)}
+.hero p{margin:10px 0 0;opacity:.92;max-width:44ch}
+.hero svg{width:150px;height:auto;transform:rotate(-8deg)}
+@media(max-width:520px){.hero .wrap{grid-template-columns:minmax(0,1fr) 92px}.hero svg{width:92px}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1 id="hTitle">Amigo invisible</h1>
+      <p>Añade a la gente, pon las reglas, sortea y manda a cada uno su amigo por WhatsApp. Tú no tienes por qué ver quién le toca a quién.</p>
+    </div>
+    <svg viewBox="0 0 120 150" aria-hidden="true">
+      <path d="M60 2 C40 10 30 22 52 30" fill="none" stroke="#f2b43c" stroke-width="3"/>
+      <path d="M30 34 L60 14 L90 34 L90 140 Q90 146 84 146 L36 146 Q30 146 30 140Z" fill="#fff8ee"/>
+      <path d="M30 34 L60 14 L90 34 L90 40 L30 40Z" fill="#000" opacity=".06"/>
+      <circle cx="60" cy="32" r="7" fill="#a3122f" stroke="#f2b43c" stroke-width="3"/>
+      <text x="60" y="78" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="13" fill="#a3122f" font-weight="600">PARA</text>
+      <text x="60" y="104" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="30" fill="#2a0c14">?</text>
+      <path d="M42 124 H78" stroke="#ecdcd8" stroke-width="2"/>
+    </svg>
+  </div>
+</header>
+
+<style>
+main{margin-top:-40px;position:relative}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:0 6px 18px -12px rgba(60,10,20,.35)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.money{position:relative}.money input{padding-right:34px}.money span{position:absolute;right:12px;top:10px;color:var(--mut);font-weight:700}
+</style>
+<main class="wrap">
+
+<section class="card" aria-labelledby="t1">
+  <h2 id="t1">El evento</h2>
+  <div class="grid2">
+    <div><label for="evName">Nombre</label><input id="evName" placeholder="Navidad en familia"></div>
+    <div><label for="evDate">Fecha del intercambio</label><input id="evDate" type="date"></div>
+    <div><label for="evBudget">Presupuesto máximo</label><div class="money"><input id="evBudget" type="number" min="0" step="1" inputmode="decimal" placeholder="20"><span>€</span></div></div>
+    <div><label for="evPlace">Lugar</label><input id="evPlace" placeholder="Casa de los abuelos"></div>
+  </div>
+</section>
+
+<style>
+.add{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.manual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;margin-top:10px}
+@media(max-width:520px){.manual{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.manual .btn{grid-column:1/-1}}
+.people{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.p{border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.av{width:36px;height:36px;border-radius:50%;background:var(--gold);color:#2a0c14;display:grid;place-items:center;font-weight:800;font-family:Fredoka,sans-serif}
+.p .nm{font-weight:800;border:0;padding:4px 6px;min-height:36px;background:transparent}
+.p .ph{border:0;padding:4px 6px;min-height:34px;background:transparent;color:var(--mut);font-size:15px}
+.p .wish{grid-column:2/4;min-height:38px;font-size:15px}
+.p .x{width:44px;height:44px;border-radius:50%;border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--mut)}
+.p.bad .ph{color:var(--red2)}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--mut)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:12px;background:light-dark(#fff3d6,#3a2a10);font-size:14px}
+.msg:empty{display:none}
+</style>
+<section class="card" aria-labelledby="t2">
+  <h2 id="t2">Participantes <span id="pCount" style="color:var(--mut);font-size:18px"></span></h2>
+  <div class="add">
+    <button class="btn pri" id="pickBtn" type="button">Elegir de mi agenda</button>
+    <label class="btn" for="vcf" style="margin:0;font-size:16px">Importar contactos (.vcf)</label>
+    <input id="vcf" type="file" accept=".vcf,text/vcard,text/x-vcard" multiple hidden>
+  </div>
+  <p class="hint">«Elegir de mi agenda» funciona en Chrome para Android. En iPhone, o si no se abre, comparte los contactos como archivo (.vcf) e impórtalos, o añádelos a mano.</p>
+  <form class="manual" id="manual">
+    <input id="mName" placeholder="Nombre" aria-label="Nombre" required>
+    <input id="mPhone" type="tel" inputmode="tel" placeholder="Móvil" aria-label="Móvil">
+    <button class="btn" type="submit">Añadir</button>
+  </form>
+  <div class="msg" id="pMsg" role="status"></div>
+  <ul class="people" id="people"></ul>
+</section>
+
+<style>
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600;font-size:16px}
+.opt:last-of-type{border-bottom:0}
+.opt input{width:22px;height:22px;min-height:0;margin-top:2px;flex:none;accent-color:var(--red)}
+.opt small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:8px}
+@media(max-width:520px){.ex{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ex .btn{grid-column:1/-1}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:999px;background:light-dark(#f7e5e8,#40161f);font-weight:700;font-size:14px}
+.chip button{width:32px;height:32px;border:0;background:transparent;border-radius:50%;cursor:pointer;color:inherit;font-size:18px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+textarea{min-height:170px;resize:vertical;line-height:1.45}
+</style>
+<section class="card" aria-labelledby="t3">
+  <h2 id="t3">Reglas</h2>
+  <label class="opt"><input type="checkbox" checked disabled> <span>Nadie se regala a sí mismo<small>Siempre activo.</small></span></label>
+  <label class="opt"><input type="checkbox" id="oRecip"> <span>Evitar parejas cruzadas<small>Si a Ana le toca Luis, a Luis no le tocará Ana.</small></span></label>
+  <label class="opt"><input type="checkbox" id="oCycle"> <span>Una sola cadena<small>Todos forman un único círculo: ideal para entregar los regalos uno detrás de otro.</small></span></label>
+  <label class="opt"><input type="checkbox" id="oLast"> <span>No repetir el sorteo anterior<small>Nadie vuelve a tocarle a quien le tocó la última vez que sorteaste aquí.</small></span></label>
+  <label class="opt"><input type="checkbox" id="oSecret" checked> <span>Modo secreto<small>Tú tampoco ves el resultado; solo envías los mensajes.</small></span></label>
+
+  <h3 style="margin:16px 0 2px;font-size:17px">Exclusiones</h3>
+  <p class="hint" style="margin:0">Personas que no deben tocarse entre sí, como parejas o quien vive en la misma casa. Funciona en los dos sentidos.</p>
+  <div class="ex"><select id="exA" aria-label="Persona 1"></select><select id="exB" aria-label="Persona 2"></select><button class="btn" id="exAdd" type="button">Excluir</button></div>
+  <div class="chips" id="chips"></div>
+
+  <details>
+    <summary>Personalizar el mensaje de WhatsApp</summary>
+    <textarea id="tpl" aria-label="Plantilla del mensaje"></textarea>
+    <p class="hint">Campos: {nombre} {enlace} {evento} {presupuesto} {fecha} {lugar}. El nombre de a quién le toca no va en el mensaje: solo se ve al abrir {enlace}. Las líneas con un campo vacío se quitan solas. <button class="btn" id="tplReset" type="button" style="min-height:36px;padding:4px 12px;font-size:14px">Restaurar</button></p>
+  </details>
+</section>
+
+<style>
+.draw{background:var(--red);color:#fff;border:0}
+.draw h2{color:#fff}
+.draw .hint{color:#ffd9df}
+.big{width:100%;font-size:19px;min-height:56px;margin-top:12px}
+.res{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.r{background:var(--card);color:var(--ink);border-radius:16px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.r b{display:block}.r small{color:var(--mut)}
+.r .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.r.sent{opacity:.75}.r.sent .st{color:var(--ok);font-weight:800}
+.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.25);margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.err{background:#fff;color:var(--red);border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:700}
+.err:empty{display:none}
+@keyframes pop{0%{transform:scale(.96);opacity:0}100%{transform:none;opacity:1}}
+.res.new .r{animation:pop .35s both}
+@media(max-width:520px){.r{grid-template-columns:minmax(0,1fr)}.r .acts{justify-content:stretch}.r .acts .btn{flex:1}}
+</style>
+<section class="card draw" aria-labelledby="t4">
+  <h2 id="t4">Sorteo</h2>
+  <p class="hint" id="dInfo">Añade al menos 3 participantes para sortear.</p>
+  <label for="appLink" style="margin-top:12px;color:#fff">Enlace de esta app</label>
+  <input id="appLink" type="url" inputmode="url" style="background:#fff;color:#2a0c14;border-color:#fff">
+  <p class="hint">Cada participante recibe este enlace con un código personal al final. Para que puedan abrirlo, comparte la app para que cualquiera con el enlace pueda verla.</p>
+  <button class="btn gold big" id="drawBtn" type="button">Hacer el sorteo</button>
+  <div class="err" id="dErr" role="alert"></div>
+  <div id="dOut"></div>
+</section>
+
+<p class="hint" style="text-align:center;margin:8px 0 40px">Todo se guarda solo en este navegador. WhatsApp abre cada mensaje ya escrito: solo tienes que pulsar enviar.</p>
+</main>
+
+<script>
+{
+const KEY='amigo-invisible-v1';
+const DEF_TPL='🎁 ¡Hola {nombre}!\nYa tenemos el sorteo del amigo invisible de {evento}.\n\nAbre este enlace para descubrir a quién le regalas (es solo para ti):\n{enlace}\n\n💶 Presupuesto máximo: {presupuesto}\n📅 Fecha: {fecha}\n📍 Lugar: {lugar}\n\n🤫 ¡Que no se entere nadie!';
+const DEF_LINK='https://itoledanoegido.github.io/amigo-invisible/';
+/* código del enlace: datos ofuscados en el #hash (solo letras y números) */
+const B32='abcdefghijklmnopqrstuvwxyz234567';
+function ks(seed){let x=(seed^0x9e3779b9)>>>0||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x&255}}
+function encTok(o){
+  const b=new TextEncoder().encode(JSON.stringify(o)),salt=crypto.getRandomValues(new Uint8Array(4));
+  const seed=new DataView(salt.buffer).getUint32(0),k=ks(seed),all=new Uint8Array(4+b.length);all.set(salt);
+  b.forEach((v,i)=>all[4+i]=v^k());
+  let bits=0,val=0,out='';for(const v of all){val=(val<<8)|v;bits+=8;while(bits>=5){out+=B32[(val>>>(bits-5))&31];bits-=5}}
+  if(bits>0)out+=B32[(val<<(5-bits))&31];return 'r'+out;
+}
+function decTok(t){
+  const s=t.replace(/^#?r/,'');let bits=0,val=0;const by=[];
+  for(const c of s){const i=B32.indexOf(c);if(i<0)throw 0;val=(val<<5)|i;bits+=5;if(bits>=8){by.push((val>>>(bits-8))&255);bits-=8}}
+  if(by.length<6)throw 0;const salt=new Uint8Array(by.slice(0,4)),k=ks(new DataView(salt.buffer).getUint32(0));
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(by.slice(4).map(v=>v^k()))));
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={ev:{name:'',date:'',budget:'',place:''},people:[],excl:[],opts:{recip:false,cycle:false,last:false,secret:true},tpl:DEF_TPL,draw:null,prev:null};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v)S=Object.assign(S,v,{ev:Object.assign(S.ev,v.ev),opts:Object.assign(S.opts,v.opts)})}catch(e){}
+if(!S.tpl||!S.tpl.includes('{enlace}')||/\{(amigo|deseos)\}/.test(S.tpl))S.tpl=DEF_TPL;
+if(!S.link)S.link=DEF_LINK;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const byId=id=>S.people.find(p=>p.id===id);
+
+/* teléfonos: España por defecto */
+function normPhone(raw){
+  let d=String(raw||'').replace(/[^\d+]/g,'');
+  if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);
+  else if(/^[6789]\d{8}$/.test(d))d='34'+d;
+  d=d.replace(/\D/g,'');
+  return d.length>=8&&d.length<=15?d:'';
+}
+function addPerson(name,phone,quiet){
+  name=String(name||'').trim();if(!name)return false;
+  const n=normPhone(phone);
+  if(n&&S.people.some(p=>normPhone(p.phone)===n))return false;
+  if(!n&&S.people.some(p=>p.name.toLowerCase()===name.toLowerCase()&&!p.phone))return false;
+  S.people.push({id:uid(),name,phone:String(phone||'').trim(),wish:''});
+  invalidate();return true;
+}
+function note(t){$('pMsg').textContent=t}
+
+/* evento */
+for(const k of ['name','date','budget','place']){const el=$('ev'+k[0].toUpperCase()+k.slice(1));el.value=S.ev[k]||'';el.addEventListener('input',()=>{S.ev[k]=el.value;save();head()})}
+function head(){$('hTitle').textContent=S.ev.name?S.ev.name:'Amigo invisible'}
+
+/* participantes */
+function renderPeople(){
+  $('pCount').textContent=S.people.length?'· '+S.people.length:'';
+  $('people').innerHTML=S.people.length?S.people.map(p=>{
+    const ok=!p.phone||normPhone(p.phone);
+    return `<li class="p${ok?'':' bad'}" data-id="${esc(p.id)}">
+      <span class="av">${esc((p.name[0]||'?').toUpperCase())}</span>
+      <div><input class="nm" data-f="name" value="${esc(p.name)}" aria-label="Nombre"><input class="ph" data-f="phone" type="tel" value="${esc(p.phone)}" placeholder="Sin móvil: copiarás el mensaje" aria-label="Móvil de ${esc(p.name)}"></div>
+      <button class="x" data-del type="button" aria-label="Quitar a ${esc(p.name)}">×</button>
+      <input class="wish" data-f="wish" value="${esc(p.wish)}" placeholder="Ideas de regalo (opcional)" aria-label="Ideas de regalo para ${esc(p.name)}">
+    </li>`}).join(''):'<li class="empty">Aún no hay nadie. Empieza por tu agenda o escribe un nombre arriba.</li>';
+  renderExSelects();
+}
+$('people').addEventListener('input',e=>{
+  const li=e.target.closest('.p');if(!li)return;const p=byId(li.dataset.id);const f=e.target.dataset.f;if(!p||!f)return;
+  p[f]=e.target.value;if(f==='phone')li.classList.toggle('bad',!!p.phone&&!normPhone(p.phone));
+  save();if(f==='name'){renderChips();renderExSelects();renderDraw()}
+});
+$('people').addEventListener('click',e=>{
+  if(!e.target.closest('[data-del]'))return;const id=e.target.closest('.p').dataset.id;
+  S.people=S.people.filter(p=>p.id!==id);S.excl=S.excl.filter(x=>!x.includes(id));invalidate();renderPeople();renderChips();
+});
+$('manual').addEventListener('submit',e=>{
+  e.preventDefault();const n=$('mName').value,ph=$('mPhone').value;
+  if(ph&&!normPhone(ph)){note('Ese número no parece válido. Prueba con el prefijo, por ejemplo +34 600 123 456.');return}
+  if(addPerson(n,ph)){$('mName').value='';$('mPhone').value='';note('');renderPeople();$('mName').focus()}else note('Esa persona ya está en la lista.');
+});
+
+/* agenda del móvil (Contact Picker) */
+$('pickBtn').addEventListener('click',async()=>{
+  if(!('contacts' in navigator)||!navigator.contacts.select){note('Tu navegador no deja abrir la agenda desde aquí. Usa «Importar contactos (.vcf)» o añádelos a mano.');return}
+  try{
+    const list=await navigator.contacts.select(['name','tel'],{multiple:true});
+    let a=0,np=0;for(const c of list){const name=(c.name&&c.name[0])||'';const tel=(c.tel&&c.tel[0])||'';if(!tel)np++;if(addPerson(name||tel,tel))a++}
+    renderPeople();note(a?`Añadidos ${a}${np?` (${np} sin móvil)`:''}.`:'No se ha añadido nadie nuevo.');
+  }catch(err){note('No se pudo abrir la agenda desde esta vista. Abre la página en el navegador del móvil o importa un archivo .vcf.')}
+});
+
+/* importar vCard */
+function parseVcf(txt){
+  const out=[];txt=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'');
+  for(const block of txt.split(/BEGIN:VCARD/i).slice(1)){
+    let fn='',n='',tels=[];
+    for(const line of block.split(/\r?\n/)){
+      const i=line.indexOf(':');if(i<0)continue;const k=line.slice(0,i).toUpperCase(),v=line.slice(i+1).trim();
+      if(/^(ITEM\d+\.)?FN(;|$)/.test(k))fn=v;
+      else if(/^(ITEM\d+\.)?N(;|$)/.test(k)){const p=v.split(';');n=[p[1],p[0]].filter(Boolean).join(' ')}
+      else if(/^(ITEM\d+\.)?TEL/.test(k))tels.push({v:v.replace(/^tel:/i,''),cell:/CELL|MOBILE|IPHONE/.test(k)});
+    }
+    const t=(tels.find(x=>x.cell)||tels[0]||{}).v||'';
+    const name=(fn||n).replace(/\\,/g,',').replace(/\\;/g,';');
+    if(name||t)out.push({name:name||t,tel:t});
+  }
+  return out;
+}
+$('vcf').addEventListener('change',async e=>{
+  let a=0,t=0;
+  for(const f of e.target.files){try{const list=parseVcf(await f.text());t+=list.length;for(const c of list)if(addPerson(c.name,c.tel))a++}catch(err){}}
+  e.target.value='';renderPeople();note(t?`Leídos ${t} contactos, añadidos ${a}.`:'No he encontrado contactos en ese archivo.');
+});
+
+/* reglas */
+const OPT={recip:'oRecip',cycle:'oCycle',last:'oLast',secret:'oSecret'};
+for(const k in OPT){const el=$(OPT[k]);el.checked=!!S.opts[k];el.addEventListener('change',()=>{S.opts[k]=el.checked;if(k!=='secret')invalidate();save();renderDraw()})}
+function renderExSelects(){
+  const o=S.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  const a=$('exA').value,b=$('exB').value;$('exA').innerHTML=o;$('exB').innerHTML=o;
+  if(byId(a))$('exA').value=a;if(byId(b))$('exB').value=b;else if(S.people[1])$('exB').value=S.people[1].id;
+}
+function renderChips(){
+  $('chips').innerHTML=S.excl.map((x,i)=>{const a=byId(x[0]),b=byId(x[1]);return a&&b?`<span class="chip">${esc(a.name)} ⇄ ${esc(b.name)}<button type="button" data-i="${i}" aria-label="Quitar exclusión">×</button></span>`:''}).join('');
+}
+$('exAdd').addEventListener('click',()=>{
+  const a=$('exA').value,b=$('exB').value;if(!a||!b||a===b)return;
+  if(!S.excl.some(x=>x.includes(a)&&x.includes(b))){S.excl.push([a,b]);invalidate();renderChips()}
+});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.excl.splice(+b.dataset.i,1);invalidate();renderChips()});
+$('tpl').value=S.tpl;$('tpl').addEventListener('input',()=>{S.tpl=$('tpl').value;save();renderDraw()});
+$('tplReset').addEventListener('click',()=>{S.tpl=DEF_TPL;$('tpl').value=DEF_TPL;save();renderDraw()});
+
+/* sorteo */
+function allowed(g,r){
+  if(g===r)return false;
+  if(S.excl.some(x=>x.includes(g)&&x.includes(r)))return false;
+  if(S.opts.last&&S.prev&&S.prev[g]===r)return false;
+  return true;
+}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function solve(){
+  const ids=S.people.map(p=>p.id);
+  if(S.opts.cycle){
+    for(let t=0;t<20000;t++){const o=shuffle(ids.slice());let ok=true;const m={};
+      for(let i=0;i<o.length;i++){const g=o[i],r=o[(i+1)%o.length];if(!allowed(g,r)){ok=false;break}m[g]=r}
+      if(ok&&!(S.opts.recip&&o.length===2))return m}
+    return null;
+  }
+  for(let t=0;t<300;t++){
+    const order=shuffle(ids.slice()),used=new Set(),m={};let steps=0;
+    const bt=i=>{
+      if(++steps>20000)return false;if(i===order.length)return true;const g=order[i];
+      for(const r of shuffle(ids.filter(x=>!used.has(x)&&allowed(g,x)))){
+        if(S.opts.recip&&m[r]===g)continue;
+        m[g]=r;used.add(r);if(bt(i+1))return true;used.delete(r);delete m[g];
+      }return false};
+    if(bt(0))return m;
+  }
+  return null;
+}
+let armed=false;
+$('drawBtn').addEventListener('click',()=>{
+  $('dErr').textContent='';
+  if(S.people.length<3){$('dErr').textContent='Hacen falta al menos 3 participantes.';return}
+  if(S.draw&&!armed){armed=true;$('drawBtn').textContent='Pulsa otra vez para repetir el sorteo';setTimeout(()=>{armed=false;renderDraw()},4000);return}
+  armed=false;
+  const m=solve();
+  if(!m){$('dErr').textContent='Con estas reglas no hay ninguna combinación posible. Quita alguna exclusión o desactiva «Una sola cadena» / «No repetir».';return}
+  S.draw={pairs:m,at:Date.now(),sent:{}};save();renderDraw(true);
+});
+function invalidate(){
+  if(S.draw){S.prev=S.draw.pairs;S.draw=null;$('dErr').textContent='Has cambiado participantes o reglas: el sorteo anterior se ha anulado. Vuelve a sortear.'}
+  save();renderDraw();
+}
+function fmtDate(d){if(!d)return'';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}
+function personalLink(g,r){
+  const tok=encTok({n:g.name,a:r.name,w:r.wish||'',e:S.ev.name||'',b:S.ev.budget||'',d:S.ev.date||'',l:S.ev.place||''});
+  return (S.link||DEF_LINK).trim().replace(/#.*$/,'')+'#'+tok;
+}
+function message(g,r){
+  const f={nombre:g.name,enlace:personalLink(g,r),evento:S.ev.name||'este año',presupuesto:S.ev.budget?S.ev.budget+' €':'',fecha:fmtDate(S.ev.date),lugar:S.ev.place};
+  let tpl=S.tpl.includes('{enlace}')?S.tpl:S.tpl+'\n\n{enlace}';
+  return tpl.split('\n').filter(l=>!/\{(\w+)\}/.test(l)||[...l.matchAll(/\{(\w+)\}/g)].every(x=>!(x[1] in f)||String(f[x[1]]).trim()))
+    .join('\n').replace(/\{(\w+)\}/g,(a,k)=>k in f?f[k]:a).replace(/\n{3,}/g,'\n\n').trim();
+}
+function renderDraw(fresh){
+  const n=S.people.length;
+  $('dInfo').textContent=n<3?'Añade al menos 3 participantes para sortear.':`${n} participantes${S.ev.budget?' · hasta '+S.ev.budget+' €':''}${S.excl.length?' · '+S.excl.length+' exclusiones':''}.`;
+  $('drawBtn').disabled=n<3;$('drawBtn').textContent=S.draw?'Repetir el sorteo':'Hacer el sorteo';
+  if(!S.draw){$('dOut').innerHTML='';return}
+  const ids=Object.keys(S.draw.pairs).filter(byId),sent=ids.filter(i=>S.draw.sent[i]).length;
+  $('dOut').innerHTML=`<div class="bar" aria-hidden="true"><i style="width:${ids.length?sent/ids.length*100:0}%"></i></div>
+   <p class="hint" style="margin-top:8px">Enviados ${sent} de ${ids.length}. Pulsa cada botón; WhatsApp se abrirá con el mensaje listo.</p>
+   <ul class="res${fresh?' new':''}">${ids.map((gid,k)=>{const g=byId(gid),r=byId(S.draw.pairs[gid]);const ph=normPhone(g.phone);const done=S.draw.sent[gid];
+     const link=ph?`https://wa.me/${ph}?text=${encodeURIComponent(message(g,r))}`:'';
+     return `<li class="r${done?' sent':''}" style="animation-delay:${k*40}ms"><div><b>${esc(g.name)}</b><small>${S.opts.secret?'Le toca: 🤫 oculto':'Le toca: <strong>'+esc(r.name)+'</strong>'} · <span class="st">${done?'✓ enviado':ph?'pendiente':'sin móvil'}</span></small></div>
+       <div class="acts">${ph?`<a class="btn wa" href="${esc(link)}" target="_blank" rel="noopener" data-s="${esc(gid)}">WhatsApp</a>`:''}<button class="btn" type="button" data-c="${esc(gid)}">Copiar</button></div></li>`}).join('')}</ul>
+   <div class="row"><button class="btn" type="button" id="reveal">${S.opts.secret?'Ver resultado (solo yo)':'Ocultar resultado'}</button></div>
+   <p class="hint" style="margin-top:8px">Sorteado el ${new Date(S.draw.at).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.</p>`;
+}
+$('dOut').addEventListener('click',async e=>{
+  const s=e.target.closest('[data-s]'),c=e.target.closest('[data-c]');
+  if(s){S.draw.sent[s.dataset.s]=true;save();setTimeout(renderDraw,300)}
+  if(c){const g=byId(c.dataset.c),r=byId(S.draw.pairs[c.dataset.c]);
+    try{await navigator.clipboard.writeText(message(g,r));c.textContent='Copiado ✓';S.draw.sent[c.dataset.c]=true;save();setTimeout(renderDraw,1200)}catch(err){c.textContent='No se pudo copiar'}}
+  if(e.target.id==='reveal'){S.opts.secret=!S.opts.secret;$('oSecret').checked=S.opts.secret;save();renderDraw()}
+});
+
+$('appLink').value=S.link;
+$('appLink').addEventListener('input',()=>{S.link=$('appLink').value.trim();save();renderDraw()});
+
+/* vista del participante */
+function showReveal(){
+  const h=location.hash,root=document.documentElement;
+  if(!/^#r[a-z2-7]{8,}$/.test(h)){root.classList.remove('rv');return false}
+  root.classList.add('rv');$('rvw').classList.remove('open');
+  let o;try{o=decTok(h)}catch(e){o=null}
+  if(!o||!o.a){$('rvHi').textContent='Este enlace no es válido.';$('rvEv').textContent='Pide al organizador que te lo vuelva a enviar.';$('rvOpen').hidden=true;return true}
+  $('rvOpen').hidden=false;
+  $('rvHi').textContent='¡Hola, '+o.n+'!';
+  $('rvEv').textContent=o.e?'Amigo invisible · '+o.e:'Amigo invisible';
+  $('rvName').textContent=o.a;
+  const rows=[['Sus ideas',o.w],['Presupuesto',o.b?'Hasta '+o.b+' €':''],['Fecha',fmtDate(o.d)],['Lugar',o.l]].filter(x=>x[1]);
+  $('rvCard').hidden=!rows.length;
+  $('rvCard').innerHTML='<dl>'+rows.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')+'</dl>';
+  document.title='Tu amigo invisible';
+  return true;
+}
+$('rvOpen').addEventListener('click',()=>{$('rvw').classList.add('open');$('rvQ').textContent='★'});
+window.addEventListener('hashchange',showReveal);
+
+head();renderPeople();renderChips();renderDraw();showReveal();
+}
+</script>
+</body>
+</html>
